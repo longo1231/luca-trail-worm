@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#2f4f3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trail Worm">
+<meta name="description" content="Luca's Trail Worm — a snake game for learning the twenty Mianus River Park trail words.">
+<title>Luca's Trail Worm</title>
+<style>
+  :root{
+    --paper:#fdfaf3;
+    --ink:#2b2b2b;
+    --ink-soft:#5d5a52;
+    --forest:#2f4f3a;
+    --forest-deep:#22392a;
+    --grass:#7fb069;
+    --trail:#d9c39a;
+    --wood:#c8925a;
+    --wood-dark:#8d5f33;
+    --gold:#ffc53d;
+    --sky:#7ec8e3;
+    --red:#d9534f;
+    --shadow:0 3px 0 rgba(0,0,0,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:"Avenir Next Rounded","Avenir Next",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, #4a7a56 0%, transparent 60%),
+      linear-gradient(180deg,#2f4f3a 0%, #22392a 100%);
+    background-attachment:fixed;
+    color:var(--ink);
+    overscroll-behavior:none;
+    touch-action:manipulation;
+    -webkit-user-select:none;user-select:none;
+  }
+
+  /* ---------- shell ---------- */
+  #app{max-width:1120px;margin:0 auto;padding:10px 12px 24px;
+       padding-bottom:calc(24px + env(safe-area-inset-bottom));}
+
+  header.topbar{
+    display:flex;align-items:center;gap:12px;justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .badge{
+    flex:none;width:46px;height:46px;border-radius:50%;
+    background:var(--paper);border:3px solid var(--forest-deep);
+    display:grid;place-items:center;font-size:20px;box-shadow:var(--shadow);
+  }
+  .titles{min-width:0}
+  h1{
+    margin:0;font-size:clamp(17px,4.2vw,26px);line-height:1;letter-spacing:.5px;
+    color:var(--paper);text-transform:uppercase;font-weight:800;
+    text-shadow:0 2px 0 rgba(0,0,0,.35);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .sub{margin:3px 0 0;font-size:11px;color:#cfe4c9;letter-spacing:1.2px;text-transform:uppercase}
+  .topright{display:flex;align-items:center;gap:8px;flex:none}
+  .progress-chip{
+    background:var(--paper);border:3px solid var(--forest-deep);border-radius:999px;
+    padding:5px 12px;font-weight:800;font-size:13px;box-shadow:var(--shadow);white-space:nowrap;
+  }
+  .icon-btn{
+    width:42px;height:42px;flex:none;border-radius:14px;border:3px solid var(--forest-deep);
+    background:var(--paper);font-size:19px;box-shadow:var(--shadow);cursor:pointer;
+    display:grid;place-items:center;padding:0;
+  }
+  .icon-btn:active{transform:translateY(2px);box-shadow:none}
+  @media (max-width:430px){
+    .badge{width:38px;height:38px;font-size:17px;border-width:2.5px}
+    h1{font-size:15px}
+    .sub{font-size:9px;letter-spacing:.9px}
+    .progress-chip{font-size:11.5px;padding:4px 9px;border-width:2.5px}
+    .icon-btn{width:36px;height:36px;font-size:16px;border-width:2.5px}
+    .topbar{gap:8px}
+    .topright{gap:6px}
+  }
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:900px){
+    .layout{grid-template-columns:minmax(0,1fr) 268px;align-items:start}
+  }
+
+  .panel{
+    background:var(--paper);border:4px solid var(--forest-deep);border-radius:20px;
+    box-shadow:0 6px 0 rgba(0,0,0,.22);
+  }
+
+  /* ---------- word banner ---------- */
+  .wordbar{padding:10px 12px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .wb-emoji{font-size:34px;line-height:1;flex:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+  .wb-main{flex:1;min-width:0}
+  .wb-label{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-soft);font-weight:800}
+  .slots{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+  .slot{
+    width:38px;height:46px;border-radius:10px;border:3px dashed #c3bda9;background:#fff;
+    display:grid;place-items:center;font-size:26px;font-weight:800;color:#c9c2ae;
+    transition:transform .12s ease;
+  }
+  .slot.ghost{color:#d8d2c0}
+  .slot.blank{color:transparent}
+  .slot.next{border-style:solid;border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,197,61,.28);animation:bob .9s ease-in-out infinite}
+  .slot.done{border-style:solid;border-color:#4c9a2a;background:#eaf7e3;color:#2c6b16}
+  .slot.pop{animation:pop .32s ease}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+  .speak-btn{
+    flex:none;width:54px;height:54px;border-radius:16px;border:3px solid var(--forest-deep);
+    background:var(--gold);font-size:24px;box-shadow:var(--shadow);cursor:pointer;
+  }
+  .speak-btn:active{transform:translateY(2px);box-shadow:none}
+
+  /* ---------- board ---------- */
+  .board-col{display:flex;flex-direction:column;align-items:center;min-width:0}
+  .board-wrap{position:relative;overflow:hidden;padding:0;line-height:0;border-radius:20px;width:max-content;max-width:100%}
+  canvas{display:block;margin:0 auto;border-radius:16px;touch-action:none}
+  .board-wrap.shake{animation:shake .3s}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0)}
+    20%{transform:translate(-6px,2px)}
+    40%{transform:translate(6px,-2px)}
+    60%{transform:translate(-4px,-2px)}
+    80%{transform:translate(4px,2px)}
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;text-align:center;padding:20px;line-height:1.25;
+    background:rgba(253,250,243,.94);border-radius:16px;z-index:5;
+  }
+  .overlay.show{display:flex;animation:fadein .18s ease}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .ov-emoji{font-size:clamp(46px,13vw,76px);line-height:1;animation:pop2 .5s ease}
+  @keyframes pop2{0%{transform:scale(.3) rotate(-12deg)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+  .ov-word{font-size:clamp(34px,10vw,60px);font-weight:800;color:var(--forest);letter-spacing:2px;margin:0}
+  .ov-say{font-size:11.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink-soft);font-weight:800;margin:0}
+  .ov-fact{font-size:clamp(14px,3.4vw,18px);color:var(--ink-soft);margin:0;max-width:30ch}
+  .ov-title{font-size:clamp(24px,6.5vw,40px);font-weight:800;color:var(--forest);margin:0;letter-spacing:1px;text-transform:uppercase}
+  .big-btn{
+    border:4px solid var(--forest-deep);border-radius:18px;background:var(--gold);
+    font-family:inherit;font-weight:800;font-size:19px;letter-spacing:1.2px;text-transform:uppercase;
+    padding:14px 26px;box-shadow:0 5px 0 rgba(0,0,0,.22);cursor:pointer;color:var(--ink);
+  }
+  .big-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+  .big-btn.ghost{background:var(--paper)}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+  /* ---------- mode picker ---------- */
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:460px}
+  .mode-btn{
+    border:4px solid var(--forest-deep);border-radius:16px;background:var(--paper);
+    font-family:inherit;cursor:pointer;padding:12px 6px;box-shadow:0 4px 0 rgba(0,0,0,.2);
+    display:flex;flex-direction:column;align-items:center;gap:5px;
+  }
+  .mode-btn .m-ico{font-size:26px;line-height:1}
+  .mode-btn .m-name{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+  .mode-btn .m-desc{font-size:10px;color:var(--ink-soft);line-height:1.2;text-align:center}
+  .mode-btn[aria-pressed="true"]{background:var(--gold);transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:12px}
+  @media (min-width:900px){
+    /* d-pad sits beside the board so it doesn't steal the board's height */
+    .board-col{flex-direction:row;align-items:center;justify-content:center;gap:14px}
+    .controls{margin-top:0;flex:none}
+  }
+  .dpad{display:grid;grid-template-columns:repeat(3,66px);grid-template-rows:repeat(3,66px);gap:6px}
+  .dbtn{
+    border:4px solid var(--forest-deep);border-radius:18px;background:var(--paper);
+    font-size:26px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.22);cursor:pointer;color:var(--forest);
+    display:grid;place-items:center;padding:0;
+  }
+  .dbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22);background:var(--gold)}
+  .dpad .up{grid-area:1/2}.dpad .left{grid-area:2/1}.dpad .down{grid-area:3/2}.dpad .right{grid-area:2/3}
+  .dpad .mid{grid-area:2/2;border:none;background:transparent;box-shadow:none;font-size:22px;pointer-events:none;opacity:.35}
+  @media (max-width:420px){ .dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px)} }
+  @media (max-height:700px){ .dpad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px)} .dbtn{font-size:21px} }
+
+  /* ---------- checklist ---------- */
+  .list-panel{padding:12px}
+  .list-head{
+    font-size:11px;letter-spacing:1.8px;text-transform:uppercase;font-weight:800;color:var(--ink-soft);
+    display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;
+  }
+  .wordlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:2px 10px}
+  @media (min-width:900px){ .wordlist{grid-template-columns:1fr} }
+  .wordlist li{display:flex;align-items:center;gap:8px;padding:3px 2px;font-size:15px;font-weight:700}
+  .tick{
+    width:19px;height:19px;flex:none;border-radius:50%;border:2.5px solid var(--ink-soft);
+    display:grid;place-items:center;font-size:12px;color:#fff;background:#fff;
+  }
+  .wordlist li.done .tick{background:#4c9a2a;border-color:#3a7a1f}
+  .wordlist li.done{color:#3a7a1f}
+  .wordlist li.current{background:rgba(255,197,61,.32);border-radius:8px}
+
+  /* ---------- settings ---------- */
+  .sheet{
+    position:fixed;inset:0;background:rgba(20,30,22,.6);z-index:50;
+    display:none;align-items:center;justify-content:center;padding:16px;
+  }
+  .sheet.show{display:flex}
+  .sheet-card{
+    background:var(--paper);border:4px solid var(--forest-deep);border-radius:22px;
+    padding:16px;width:min(420px,100%);max-height:88vh;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.3);
+  }
+  .sheet-card h2{margin:0 0 4px;font-size:18px;text-transform:uppercase;letter-spacing:1px}
+  .sheet-card p.hint{margin:0 0 14px;font-size:12px;color:var(--ink-soft)}
+  .row{margin-bottom:14px}
+  .row .lbl{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:var(--ink-soft);margin-bottom:6px}
+  .seg{display:flex;gap:6px}
+  .seg button{
+    flex:1;border:3px solid var(--forest-deep);border-radius:12px;background:#fff;
+    font-family:inherit;font-weight:800;font-size:13px;padding:9px 4px;cursor:pointer;
+  }
+  .seg button[aria-pressed="true"]{background:var(--gold)}
+  .danger{border-color:var(--red);color:var(--red)}
+  .sheet-actions{display:flex;gap:8px;margin-top:6px}
+  footer.credit{text-align:center;color:#a8c4a0;font-size:11px;margin-top:14px;letter-spacing:.6px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="badge">🌲</div>
+      <div class="titles">
+        <h1>Luca's Trail Worm</h1>
+        <p class="sub">Mianus River Park</p>
+      </div>
+    </div>
+    <div class="topright">
+      <div class="progress-chip" id="progressChip">0 / 20</div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Grown-ups settings">⚙️</button>
+    </div>
+  </header>
+
+  <div class="panel wordbar" id="wordbar">
+    <div class="wb-emoji" id="wbEmoji">🥾</div>
+    <div class="wb-main">
+      <div class="wb-label" id="wbLabel">Spell the word</div>
+      <div class="slots" id="slots"></div>
+    </div>
+    <button class="speak-btn" id="speakBtn" aria-label="Hear the word">🔊</button>
+  </div>
+
+  <div class="layout">
+    <div class="board-col">
+      <div class="panel board-wrap" id="boardWrap">
+        <canvas id="board" width="600" height="600"></canvas>
+
+        <!-- start / mode picker -->
+        <div class="overlay show" id="ovStart">
+          <div class="ov-emoji">🐛</div>
+          <h2 class="ov-title">Pick a trail game</h2>
+          <div class="modes" id="modePicker">
+            <button class="mode-btn" data-mode="spell" aria-pressed="true">
+              <span class="m-ico">🔤</span><span class="m-name">Spell it</span>
+              <span class="m-desc">See the word, eat the letters in order</span>
+            </button>
+            <button class="mode-btn" data-mode="listen" aria-pressed="false">
+              <span class="m-ico">👂</span><span class="m-name">Listen</span>
+              <span class="m-desc">Hear the word, then spell it</span>
+            </button>
+            <button class="mode-btn" data-mode="find" aria-pressed="false">
+              <span class="m-ico">🪧</span><span class="m-name">Find it</span>
+              <span class="m-desc">Eat the sign that matches</span>
+            </button>
+          </div>
+          <button class="big-btn" id="startBtn">Start the trail</button>
+          <p class="ov-fact">Steer the worm with the arrows or a swipe. Eating letters makes it grow!</p>
+        </div>
+
+        <!-- word complete -->
+        <div class="overlay" id="ovWord">
+          <div class="ov-emoji" id="owEmoji">🥾</div>
+          <p class="ov-say">Say it out loud!</p>
+          <h2 class="ov-word" id="owWord">trail</h2>
+          <p class="ov-fact" id="owFact"></p>
+          <button class="big-btn" id="owNext">Next word →</button>
+        </div>
+
+        <!-- all done -->
+        <div class="overlay" id="ovDone">
+          <div class="ov-emoji">🏆</div>
+          <h2 class="ov-title">Adventure pro!</h2>
+          <p class="ov-fact" id="odFact">You found every word on the map!</p>
+          <div class="btn-row">
+            <button class="big-btn" id="odAgain">Play again</button>
+            <button class="big-btn ghost" id="odMenu">Pick a game</button>
+          </div>
+        </div>
+
+        <!-- paused -->
+        <div class="overlay" id="ovPause">
+          <div class="ov-emoji">⏸️</div>
+          <h2 class="ov-title">Taking a rest</h2>
+          <div class="btn-row">
+            <button class="big-btn" id="opResume">Keep going</button>
+            <button class="big-btn ghost" id="opMenu">Pick a game</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="dpad">
+          <button class="dbtn up"    data-dir="up"    aria-label="Up">▲</button>
+          <button class="dbtn left"  data-dir="left"  aria-label="Left">◀</button>
+          <button class="dbtn mid">🧭</button>
+          <button class="dbtn right" data-dir="right" aria-label="Right">▶</button>
+          <button class="dbtn down"  data-dir="down"  aria-label="Down">▼</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel list-panel">
+      <div class="list-head"><span>Words to find</span><span id="listCount">0/20</span></div>
+      <ul class="wordlist" id="wordlist"></ul>
+    </div>
+  </div>
+
+  <footer class="credit">Find them all and be an adventure pro 🔎</footer>
+</div>
+
+<!-- grown-ups sheet -->
+<div class="sheet" id="sheet">
+  <div class="sheet-card">
+    <h2>Grown-ups</h2>
+    <p class="hint">Tune it to Luca. Everything saves on this device.</p>
+
+    <div class="row">
+      <div class="lbl">Worm speed</div>
+      <div class="seg" data-setting="speed">
+        <button data-val="slow">Slow</button>
+        <button data-val="normal">Normal</button>
+        <button data-val="fast">Zippy</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="lbl">How many wrong letters</div>
+      <div class="seg" data-setting="distractors">
+        <button data-val="2">2 · easy</button>
+        <button data-val="3">3 · normal</button>
+        <button data-val="4">4 · tricky</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="lbl">Letters</div>
+      <div class="seg" data-setting="letterCase">
+        <button data-val="lower">lowercase</button>
+        <button data-val="upper">UPPERCASE</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="lbl">Talking</div>
+      <div class="seg" data-setting="voice">
+        <button data-val="on">On</button>
+        <button data-val="off">Off</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="lbl">Helper glow when stuck</div>
+      <div class="seg" data-setting="hints">
+        <button data-val="on">On</button>
+        <button data-val="off">Off</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="lbl">Sound effects</div>
+      <div class="seg" data-setting="sfx">
+        <button data-val="on">On</button>
+        <button data-val="off">Off</button>
+      </div>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="big-btn ghost" id="resetBtn" style="flex:1;font-size:14px;padding:12px" >Reset stamps</button>
+      <button class="big-btn" id="closeSheet" style="flex:1;font-size:14px;padding:12px">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* =======================================================================
+   1. Word data — Luca's twenty Mianus River Park trail words
+   ======================================================================= */
+const WORDS = [
+  { w:"map",   emoji:"🗺️", fact:"Every adventure starts with a map." },
+  { w:"park",  emoji:"🌳", fact:"Mianus River Park is our park!" },
+  { w:"trail", emoji:"🥾", fact:"Follow the dotted trail." },
+  { w:"river", emoji:"🏞️", fact:"The river runs along the east side." },
+  { w:"road",  emoji:"🛣️", fact:"Roads go all the way around the park." },
+  { w:"loop",  emoji:"🔁", fact:"A loop brings you right back home." },
+  { w:"hill",  emoji:"⛰️", fact:"Climb the hill and look around." },
+  { w:"oak",   emoji:"🌳", fact:"Oak trees drop acorns." },
+  { w:"pine",  emoji:"🌲", fact:"Pine trees are pointy and green." },
+  { w:"field", emoji:"🌼", fact:"Flowers grow in the open field." },
+  { w:"deer",  emoji:"🦌", fact:"Shhh… a deer is watching." },
+  { w:"brook", emoji:"💧", fact:"A little brook trickles over stones." },
+  { w:"dam",   emoji:"🌊", fact:"Water tumbles over the dam." },
+  { w:"rock",  emoji:"🪨", fact:"That rock is great for climbing." },
+  { w:"cave",  emoji:"🦇", fact:"Peek inside the dark cave." },
+  { w:"pier",  emoji:"🎣", fact:"Stand on the pier by the water." },
+  { w:"east",  emoji:"➡️", fact:"East is where the river is." },
+  { w:"west",  emoji:"⬅️", fact:"West is the other way." },
+  { w:"dog",   emoji:"🐕", fact:"Dogs love a good trail walk." },
+  { w:"bike",  emoji:"🚲", fact:"Ride your bike from the trailhead." }
+];
+const MODES = ["spell","listen","find"];
+const MODE_LABEL = { spell:"Spell the word", listen:"Listen, then spell it", find:"Find the matching sign" };
+
+/* =======================================================================
+   2. Saved state
+   ======================================================================= */
+const STORE_KEY = "lucaTrailWorm.v1";
+const DEFAULT_SETTINGS = {
+  speed:"slow", distractors:"3", letterCase:"lower", voice:"on", hints:"on", sfx:"on"
+};
+let save = { settings:{...DEFAULT_SETTINGS}, stamps:{} };
+
+function loadSave(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      save.settings = {...DEFAULT_SETTINGS, ...(parsed.settings||{})};
+      save.stamps   = parsed.stamps || {};
+    }
+  }catch(e){ /* first run or blocked storage — defaults are fine */ }
+  for(const {w} of WORDS){
+    if(!save.stamps[w]) save.stamps[w] = { spell:false, listen:false, find:false };
+  }
+}
+function persist(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(save)); }catch(e){}
+}
+loadSave();
+
+const SPEED_MS = { slow:330, normal:245, fast:180 };
+
+/* =======================================================================
+   3. Sound + speech
+   ======================================================================= */
+let audioCtx = null;
+function ac(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, start, dur, type="sine", gain=0.16){
+  const c = ac(); if(!c || save.settings.sfx === "off") return;
+  const t0 = c.currentTime + start;
+  const osc = c.createOscillator(), g = c.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(c.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+const sfx = {
+  good(){ tone(660,0,.13,"triangle"); tone(990,.08,.16,"triangle"); },
+  bad(){  tone(150,0,.22,"sawtooth",.10); tone(110,.08,.24,"sawtooth",.09); },
+  win(){  [523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.28,"triangle",.15)); },
+  trophy(){ [523,659,784,1047,1319,1047,1319].forEach((f,i)=>tone(f,i*.13,.38,"triangle",.16)); },
+  step(){ tone(300,0,.03,"sine",.03); }
+};
+
+let voices = [];
+function refreshVoices(){ try{ voices = speechSynthesis.getVoices() || []; }catch(e){ voices = []; } }
+function pickVoice(){
+  if(!voices.length) refreshVoices();
+  const en = voices.filter(v => /^en(-|_)?/i.test(v.lang || ""));
+  const pool = en.length ? en : voices;
+  const liked = ["Samantha","Karen","Moira","Google US English","Allison","Ava","Serena"];
+  for(const name of liked){
+    const hit = pool.find(v => (v.name||"").indexOf(name) === 0);
+    if(hit) return hit;
+  }
+  return pool[0] || null;
+}
+if("speechSynthesis" in window){
+  refreshVoices();
+  speechSynthesis.onvoiceschanged = refreshVoices;
+}
+function speak(text, rate = 0.85){
+  if(save.settings.voice === "off" || !("speechSynthesis" in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = rate; u.pitch = 1.12; u.volume = 1;
+    const v = pickVoice(); if(v){ u.voice = v; u.lang = v.lang; }
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+let audioUnlocked = false;
+function unlockAudio(){
+  if(audioUnlocked) return;
+  audioUnlocked = true;
+  ac();
+  if("speechSynthesis" in window){
+    try{
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0; speechSynthesis.speak(u);
+    }catch(e){}
+    refreshVoices();
+  }
+}
+["pointerdown","keydown","touchstart"].forEach(ev =>
+  window.addEventListener(ev, unlockAudio, { once:true, passive:true })
+);
+
+/* =======================================================================
+   4. Board geometry + scenery
+   ======================================================================= */
+const COLS = 13, ROWS = 13;
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+let cell = 40, boardPx = COLS * cell, sized = false;
+
+function resizeCanvas(){
+  const wrap = document.getElementById("boardWrap");
+  // measure the column, not the wrapper — the wrapper hugs the canvas
+  const col = wrap.parentElement;
+  const sideBySide = window.matchMedia("(min-width:900px)").matches;
+  const controlsW = sideBySide ? (document.querySelector(".controls").offsetWidth + 14) : 0;
+  const w = Math.max(240, col.clientWidth - 8 - controlsW);
+  // reserve the real height of everything else so the d-pad stays reachable
+  const h = (sel) => { const n = document.querySelector(sel); return n ? n.offsetHeight : 0; };
+  const reserve = h(".topbar") + h(".wordbar") + h("footer.credit") + 56
+                + (sideBySide ? 0 : h(".controls"));
+  const vh = document.documentElement.clientHeight || window.innerHeight || 0;
+  // if the viewport hasn't been measured yet, let width decide rather than collapsing
+  const maxH = vh > 0 ? vh - reserve : w;
+  const size = Math.max(252, Math.min(w, maxH));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const newCell = Math.floor(size / COLS);
+  if(sized && newCell === cell) return;   // nothing to do — keeps ResizeObserver from looping
+  sized = true;
+  cell = newCell;
+  boardPx = cell * COLS;
+  canvas.style.width = boardPx + "px";
+  canvas.style.height = boardPx + "px";
+  canvas.width = Math.round(boardPx * dpr);
+  canvas.height = Math.round(boardPx * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+}
+
+/* deterministic little PRNG so the scenery is stable across frames */
+function makeRng(seed){
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+let scenery = [], flowers = [];
+function buildScenery(){
+  const rng = makeRng(20260725);
+  const kinds = ["pine","pine","oak","rock","bush","pine","oak"];
+  scenery = [];
+  // decorate the outer ring only — tiles never spawn there
+  const ring = [];
+  for(let x = 0; x < COLS; x++){ ring.push([x,0]); ring.push([x,ROWS-1]); }
+  for(let y = 1; y < ROWS-1; y++){ ring.push([0,y]); ring.push([COLS-1,y]); }
+  for(const [x,y] of ring){
+    // leave the east column clear — that's the river
+    if(x === COLS-1 && rng() < 0.75) continue;
+    if(rng() < 0.5){
+      scenery.push({
+        x, y,
+        kind: kinds[Math.floor(rng()*kinds.length)],
+        s: 0.72 + rng()*0.3,
+        jx: (rng()-0.5)*0.25,
+        jy: (rng()-0.5)*0.2
+      });
+    }
+  }
+  // a wildflower field in the interior, purely background texture
+  flowers = [];
+  for(let i = 0; i < 26; i++){
+    flowers.push({
+      x: 1.2 + rng()*(COLS-3.4),
+      y: 1.2 + rng()*(ROWS-3.4),
+      c: ["#fff3b0","#ffd6e0","#e8f3d6","#fff"][Math.floor(rng()*4)],
+      r: 0.035 + rng()*0.03
+    });
+  }
+}
+buildScenery();
+
+/* =======================================================================
+   5. Game state
+   ======================================================================= */
+const DIRS = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+const game = {
+  state:"menu",          // menu | playing | wordDone | allDone | paused
+  mode:"spell",
+  queue:[], qi:0,
+  word:null,             // current WORDS entry
+  idx:0,                 // next letter index
+  tiles:[],              // {x,y,w,text,correct}
+  body:[], prev:[],
+  dir:"right", pending:[],
+  grow:0,
+  accum:0, last:0,
+  stepMs:SPEED_MS.slow,
+  idleMs:0,
+  particles:[],
+  flash:0
+};
+
+function startBody(){
+  const cy = Math.floor(ROWS/2);
+  game.body = [{x:4,y:cy},{x:3,y:cy},{x:2,y:cy}];
+  game.prev = game.body.map(c => ({...c}));
+  game.dir = "right"; game.pending = []; game.grow = 0;
+}
+
+function occupied(x, y){
+  return game.body.some(c => c.x === x && c.y === y);
+}
+function tileAt(x, y){
+  return game.tiles.find(t => y === t.y && x >= t.x && x < t.x + t.w);
+}
+
+/* --- tile spawning ------------------------------------------------------ */
+const LETTER_POOL = (() => {
+  const set = new Set();
+  WORDS.forEach(({w}) => w.split("").forEach(ch => set.add(ch)));
+  return [...set];
+})();
+
+function shuffled(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i+1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function placeTiles(entries, existing){
+  // entries: [{text, correct}] — width derived from text length.
+  // `existing` tiles are kept and treated as obstacles.
+  const placed = (existing || []).slice();
+  const added = [];
+  for(const e of entries){
+    const w = e.text.length > 1 ? 3 : 1;
+    let spot = null;
+    for(let tries = 0; tries < 400 && !spot; tries++){
+      const x = 1 + Math.floor(Math.random() * (COLS - 2 - (w - 1)));
+      const y = 1 + Math.floor(Math.random() * (ROWS - 2));
+      let ok = true;
+      for(let dx = 0; dx < w; dx++){
+        const cx = x + dx;
+        if(occupied(cx, y)) { ok = false; break; }
+        // keep clear of the head so nothing is eaten by accident
+        const head = game.body[0];
+        if(Math.max(Math.abs(cx - head.x), Math.abs(y - head.y)) < 3){ ok = false; break; }
+        if(placed.some(p => p.y === y && cx >= p.x - 1 && cx < p.x + p.w + 1)){ ok = false; break; }
+      }
+      if(ok) spot = { x, y };
+    }
+    if(!spot) spot = { x: 1 + Math.floor(Math.random()*(COLS-2-(w-1))), y: 1 + Math.floor(Math.random()*(ROWS-2)) };
+    const tile = { x:spot.x, y:spot.y, w, text:e.text, correct:e.correct, born:performance.now() };
+    placed.push(tile);
+    added.push(tile);
+  }
+  game.tiles = placed;
+  game.idleMs = 0;
+  return added;
+}
+
+function spawnLetterRound(){
+  const word = game.word.w;
+  const need = word[game.idx];
+  const count = parseInt(save.settings.distractors, 10) || 3;
+
+  // distractors: prefer other letters from this same word, then the wider pool
+  const fromWord = shuffled([...new Set(word.split(""))].filter(ch => ch !== need));
+  const rest = shuffled(LETTER_POOL.filter(ch => ch !== need && !fromWord.includes(ch)));
+  const picks = [...fromWord, ...rest].slice(0, count);
+
+  placeTiles(shuffled([{ text:need, correct:true }, ...picks.map(ch => ({ text:ch, correct:false }))]));
+}
+
+function spawnFindRound(){
+  const target = game.word.w;
+  const others = WORDS.map(o => o.w).filter(w => w !== target);
+  const sameStart = shuffled(others.filter(w => w[0] === target[0]));
+  const sameLen  = shuffled(others.filter(w => w.length === target.length && w[0] !== target[0]));
+  const rest     = shuffled(others.filter(w => !sameStart.includes(w) && !sameLen.includes(w)));
+  const count = Math.min(3, Math.max(2, parseInt(save.settings.distractors, 10) || 3));
+  const picks = [...sameStart, ...sameLen, ...rest].slice(0, count);
+  placeTiles(shuffled([{ text:target, correct:true }, ...picks.map(w => ({ text:w, correct:false }))]));
+}
+
+function spawnRound(){
+  if(game.mode === "find") spawnFindRound();
+  else spawnLetterRound();
+}
+
+/* =======================================================================
+   6. Round / word flow
+   ======================================================================= */
+function buildQueue(){
+  const stamps = save.stamps;
+  const todo = WORDS.filter(e => !stamps[e.w][game.mode]);
+  game.queue = todo.length ? todo : shuffled(WORDS.slice());
+  game.qi = 0;
+}
+
+function loadWord(entry){
+  game.word = entry;
+  game.idx = 0;
+  startBody();
+  spawnRound();
+  renderWordbar();
+  renderList();
+  if(game.mode === "listen" || game.mode === "find"){
+    setTimeout(() => speak(entry.w, 0.8), 260);
+  }
+}
+
+function nextWord(){
+  if(game.qi >= game.queue.length){
+    finishPack();
+    return;
+  }
+  loadWord(game.queue[game.qi]);
+  setState("playing");
+}
+
+function finishPack(){
+  setState("allDone");
+  sfx.trophy();
+  const doneCount = WORDS.filter(e => save.stamps[e.w][game.mode]).length;
+  document.getElementById("odFact").textContent =
+    doneCount >= WORDS.length
+      ? "You found all twenty words on the map!"
+      : `You finished this trail — ${doneCount} of ${WORDS.length} words stamped.`;
+  speak("Adventure pro! You found the words!", 0.85);
+}
+
+function completeWord(){
+  const entry = game.word;
+  game.tiles = [];
+  save.stamps[entry.w][game.mode] = true;
+  persist();
+  sfx.win();
+  burst(game.body[0].x, game.body[0].y, 34);
+  setState("wordDone");
+  document.getElementById("owEmoji").textContent = entry.emoji;
+  document.getElementById("owWord").textContent  = displayText(entry.w);
+  document.getElementById("owFact").textContent  = entry.fact;
+  renderList();
+  renderProgress();
+  speak(entry.w + "! " + entry.fact, 0.82);
+  game.qi++;
+  clearTimeout(game._advance);
+  game._advance = setTimeout(() => { if(game.state === "wordDone") nextWord(); }, 4200);
+}
+
+function eatCorrect(tile){
+  sfx.good();
+  game.grow += 2;
+  game.flash = 1;
+  burst(tile.x + (tile.w-1)/2, tile.y, 16);
+  game.tiles = game.tiles.filter(t => t !== tile);
+
+  if(game.mode === "find"){
+    completeWord();
+    return;
+  }
+  const letter = game.word.w[game.idx];
+  game.idx++;
+  speak(letter, 0.75);
+  renderWordbar(true);
+  if(game.idx >= game.word.w.length){
+    // nothing left to bump into during the little victory pause
+    game.tiles = [];
+    setTimeout(completeWord, 260);
+  } else {
+    spawnRound();
+  }
+}
+
+function eatWrong(tile){
+  sfx.bad();
+  const wrap = document.getElementById("boardWrap");
+  wrap.classList.remove("shake");
+  void wrap.offsetWidth;
+  wrap.classList.add("shake");
+  // shrink a little, but never below the starting length — one slip shouldn't
+  // wipe out everything he's built up
+  for(let i = 0; i < 2 && game.body.length > 3; i++) game.body.pop();
+  game.grow = 0;
+  // move just that tile somewhere else, keeping the others where they are
+  const keep = game.tiles.filter(t => t !== tile);
+  placeTiles([{ text:tile.text, correct:false }], keep);
+  const slots = document.querySelectorAll(".slot");
+  const nextSlot = slots[game.idx];
+  if(nextSlot){ nextSlot.classList.remove("pop"); void nextSlot.offsetWidth; nextSlot.classList.add("pop"); }
+}
+
+/* =======================================================================
+   7. Simulation step
+   ======================================================================= */
+function step(){
+  if(game.pending.length) game.dir = game.pending.shift();
+  const d = DIRS[game.dir];
+
+  game.prev = game.body.map(c => ({...c}));
+  const head = game.body[0];
+  const nx = (head.x + d.x + COLS) % COLS;
+  const ny = (head.y + d.y + ROWS) % ROWS;
+  game.body.unshift({ x:nx, y:ny });
+  if(game.grow > 0) game.grow--; else game.body.pop();
+
+  const hit = tileAt(nx, ny);
+  if(hit){
+    if(hit.correct) eatCorrect(hit);
+    else eatWrong(hit);
+  }
+}
+
+function setDir(name){
+  const cur = game.pending.length ? game.pending[game.pending.length-1] : game.dir;
+  const opposite = { up:"down", down:"up", left:"right", right:"left" };
+  if(name === cur || name === opposite[cur]) return;
+  if(game.pending.length < 2) game.pending.push(name);
+  if(game.state === "playing") sfx.step();
+}
+
+/* =======================================================================
+   8. Particles
+   ======================================================================= */
+function burst(gx, gy, n){
+  const cx = (gx + 0.5) * cell, cy = (gy + 0.5) * cell;
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2;
+    const sp = 40 + Math.random() * 190;
+    game.particles.push({
+      x:cx, y:cy,
+      vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 60,
+      life:0.55 + Math.random()*0.55, age:0,
+      r:2 + Math.random()*4,
+      c:["#ffc53d","#ffe08a","#8ed081","#fff","#f9a03f"][Math.floor(Math.random()*5)]
+    });
+  }
+}
+function updateParticles(dt){
+  for(const p of game.particles){
+    p.age += dt;
+    p.vy += 420 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+  game.particles = game.particles.filter(p => p.age < p.life);
+}
+
+/* =======================================================================
+   9. Drawing
+   ======================================================================= */
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y,   x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x,   y+h, r);
+  ctx.arcTo(x,   y+h, x,   y,   r);
+  ctx.arcTo(x,   y,   x+w, y,   r);
+  ctx.closePath();
+}
+
+/* little vector park furniture — drawn, not emoji, so it looks the same everywhere */
+function drawScenery(kind, cx, cy, size){
+  ctx.save();
+  // soft ground shadow
+  ctx.fillStyle = "rgba(40,70,40,.18)";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + size*0.42, size*0.30, size*0.10, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  if(kind === "rock"){
+    ctx.fillStyle = "#9fa6a1";
+    ctx.strokeStyle = "#6f7772";
+    ctx.lineWidth = Math.max(1.4, size*0.06);
+    ctx.beginPath();
+    ctx.moveTo(cx - size*0.32, cy + size*0.34);
+    ctx.lineTo(cx - size*0.20, cy - size*0.14);
+    ctx.lineTo(cx + size*0.04, cy - size*0.30);
+    ctx.lineTo(cx + size*0.28, cy - size*0.02);
+    ctx.lineTo(cx + size*0.32, cy + size*0.34);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.30)";
+    ctx.beginPath();
+    ctx.moveTo(cx - size*0.14, cy + size*0.30);
+    ctx.lineTo(cx - size*0.05, cy - size*0.18);
+    ctx.lineTo(cx + size*0.06, cy - size*0.26);
+    ctx.lineTo(cx - size*0.02, cy + size*0.30);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if(kind === "bush"){
+    ctx.fillStyle = "#5d9150";
+    ctx.strokeStyle = "#3f6b36";
+    ctx.lineWidth = Math.max(1.2, size*0.05);
+    for(const [dx, dy, r] of [[-0.17,0.08,0.20],[0.17,0.08,0.20],[0,-0.05,0.25]]){
+      ctx.beginPath();
+      ctx.arc(cx + dx*size, cy + dy*size, r*size, 0, Math.PI*2);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // trunk for both tree kinds
+  ctx.fillStyle = "#7a5230";
+  ctx.fillRect(cx - size*0.055, cy + size*0.08, size*0.11, size*0.32);
+
+  if(kind === "pine"){
+    ctx.fillStyle = "#37703a";
+    ctx.strokeStyle = "#255127";
+    ctx.lineWidth = Math.max(1.2, size*0.05);
+    const tiers = [[-0.44, 0.30], [-0.20, 0.36], [0.02, 0.42]];
+    for(const [ty, half] of tiers){
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + ty*size - size*0.14);
+      ctx.lineTo(cx + half*size, cy + ty*size + size*0.16);
+      ctx.lineTo(cx - half*size, cy + ty*size + size*0.16);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+  } else { // oak
+    ctx.fillStyle = "#4f9145";
+    ctx.strokeStyle = "#356b2e";
+    ctx.lineWidth = Math.max(1.2, size*0.05);
+    for(const [dx, dy, r] of [[-0.20,0.02,0.24],[0.20,0.02,0.24],[0,-0.18,0.28]]){
+      ctx.beginPath();
+      ctx.arc(cx + dx*size, cy + dy*size, r*size, 0, Math.PI*2);
+      ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawBackground(){
+  // grass
+  const g = ctx.createLinearGradient(0,0,0,boardPx);
+  g.addColorStop(0, "#8fbd76");
+  g.addColorStop(1, "#6ea158");
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,boardPx,boardPx);
+
+  // subtle checker so the grid reads
+  ctx.fillStyle = "rgba(255,255,255,.045)";
+  for(let y = 0; y < ROWS; y++){
+    for(let x = 0; x < COLS; x++){
+      if((x + y) % 2 === 0) ctx.fillRect(x*cell, y*cell, cell, cell);
+    }
+  }
+
+  // river down the east edge
+  ctx.save();
+  ctx.strokeStyle = "rgba(126,200,227,.85)";
+  ctx.lineWidth = cell * 0.75;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  const rx = boardPx - cell * 0.85;
+  ctx.moveTo(rx, -cell*0.2);
+  for(let i = 0; i <= 6; i++){
+    const t = i / 6;
+    const yy = t * (boardPx + cell*0.4) - cell*0.2;
+    ctx.lineTo(rx + Math.sin(t * Math.PI * 2.4) * cell * 0.45, yy);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // the trail loop around the play area
+  ctx.save();
+  ctx.strokeStyle = "rgba(217,195,154,.9)";
+  ctx.lineWidth = Math.max(4, cell * 0.22);
+  ctx.setLineDash([cell*0.34, cell*0.30]);
+  ctx.lineCap = "round";
+  roundRect(cell*0.62, cell*0.62, boardPx - cell*1.24, boardPx - cell*1.24, cell*0.9);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // wildflowers
+  for(const f of flowers){
+    ctx.fillStyle = f.c;
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.arc(f.x * cell, f.y * cell, f.r * cell, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // trees and rocks around the ring
+  for(const s of scenery){
+    drawScenery(s.kind, (s.x + 0.5 + s.jx) * cell, (s.y + 0.5 + s.jy) * cell, cell * s.s);
+  }
+
+  // frame
+  ctx.strokeStyle = "rgba(34,57,42,.55)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, boardPx-3, boardPx-3);
+}
+
+function displayText(s){
+  return save.settings.letterCase === "upper" ? s.toUpperCase() : s;
+}
+
+function drawTiles(now){
+  const showHint = save.settings.hints === "on" && game.idleMs > 11000;
+  for(const t of game.tiles){
+    const x = t.x * cell, y = t.y * cell, w = t.w * cell, h = cell;
+    const pad = cell * 0.09;
+    const pop = Math.min(1, (now - t.born) / 200);
+    const scale = pop < 1 ? 0.45 + 0.55 * pop + Math.sin(pop * Math.PI) * 0.14 : 1;
+
+    ctx.save();
+    ctx.translate(x + w/2, y + h/2);
+    ctx.scale(scale, scale);
+    ctx.translate(-(x + w/2), -(y + h/2));
+
+    if(showHint && t.correct){
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,197,61,.95)";
+      ctx.lineWidth = 5 + Math.sin(now/160) * 2;
+      roundRect(x + pad - 5, y + pad - 5, w - pad*2 + 10, h - pad*2 + 10, cell*0.34);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // post
+    ctx.fillStyle = "#7a5230";
+    ctx.fillRect(x + w/2 - cell*0.05, y + h - pad - 1, cell*0.10, pad + 2);
+
+    // sign face
+    ctx.fillStyle = "rgba(0,0,0,.20)";
+    roundRect(x + pad, y + pad + 3, w - pad*2, h - pad*2, cell*0.26); ctx.fill();
+    const grad = ctx.createLinearGradient(0, y, 0, y + h);
+    grad.addColorStop(0, "#e0b183");
+    grad.addColorStop(1, "#c8925a");
+    ctx.fillStyle = grad;
+    roundRect(x + pad, y + pad, w - pad*2, h - pad*2, cell*0.26); ctx.fill();
+    ctx.strokeStyle = "#8d5f33";
+    ctx.lineWidth = Math.max(2, cell*0.075);
+    roundRect(x + pad, y + pad, w - pad*2, h - pad*2, cell*0.26); ctx.stroke();
+
+    // text
+    const label = displayText(t.text);
+    const avail = w - pad*2 - cell*0.22;
+    let fs = t.w > 1 ? cell * 0.52 : cell * 0.62;
+    ctx.fillStyle = "#3a2412";
+    ctx.font = `800 ${fs}px "Avenir Next Rounded","Avenir Next",system-ui,sans-serif`;
+    while(ctx.measureText(label).width > avail && fs > 8){
+      fs -= 1;
+      ctx.font = `800 ${fs}px "Avenir Next Rounded","Avenir Next",system-ui,sans-serif`;
+    }
+    ctx.fillText(label, x + w/2, y + h/2 + cell*0.02);
+    ctx.restore();
+  }
+}
+
+function lerpCells(t){
+  const out = [];
+  for(let i = 0; i < game.body.length; i++){
+    const to = game.body[i];
+    const from = game.prev[Math.min(i, game.prev.length - 1)] || to;
+    let fx = from.x, fy = from.y;
+    if(Math.abs(to.x - fx) > 1 || Math.abs(to.y - fy) > 1){ fx = to.x; fy = to.y; } // wrapped — snap
+    out.push({ x: fx + (to.x - fx) * t, y: fy + (to.y - fy) * t });
+  }
+  return out;
+}
+
+function drawWorm(t, now){
+  const cells = lerpCells(t);
+  const pts = cells.map(c => ({ x:(c.x + 0.5) * cell, y:(c.y + 0.5) * cell }));
+
+  // split the path anywhere it jumps across the wrap seam so we don't draw
+  // a long line across the whole board
+  const runs = [[pts[0]]];
+  for(let i = 1; i < pts.length; i++){
+    const a = pts[i-1], b = pts[i];
+    if(Math.hypot(a.x - b.x, a.y - b.y) > cell * 1.6) runs.push([b]);
+    else runs[runs.length-1].push(b);
+  }
+
+  const stroke = (width, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    for(const run of runs){
+      if(run.length === 1){
+        ctx.beginPath();
+        ctx.arc(run[0].x, run[0].y, width/2, 0, Math.PI*2);
+        ctx.fillStyle = color; ctx.fill();
+        continue;
+      }
+      ctx.beginPath();
+      ctx.moveTo(run[0].x, run[0].y);
+      for(let i = 1; i < run.length; i++) ctx.lineTo(run[i].x, run[i].y);
+      ctx.stroke();
+    }
+  };
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.25)";
+  ctx.shadowBlur = cell * 0.25;
+  ctx.shadowOffsetY = cell * 0.1;
+  stroke(cell * 0.80, "#2f6b1f");
+  ctx.restore();
+  stroke(cell * 0.62, game.flash > 0 ? "#c8f08a" : "#8ed081");
+
+  // little segment bumps
+  ctx.fillStyle = "rgba(255,255,255,.22)";
+  for(let i = 1; i < pts.length; i++){
+    ctx.beginPath();
+    ctx.arc(pts[i].x, pts[i].y - cell*0.10, cell*0.11, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // head
+  const h = pts[0];
+  const d = DIRS[game.dir];
+  ctx.save();
+  ctx.translate(h.x, h.y);
+  ctx.fillStyle = "#a8e08f";
+  ctx.strokeStyle = "#2f6b1f";
+  ctx.lineWidth = Math.max(2, cell*0.08);
+  ctx.beginPath(); ctx.arc(0, 0, cell*0.40, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // antennae
+  ctx.strokeStyle = "#2f6b1f"; ctx.lineWidth = Math.max(1.6, cell*0.05);
+  for(const s of [-1, 1]){
+    ctx.beginPath();
+    ctx.moveTo(s*cell*0.16 + d.x*cell*0.1, -cell*0.3 + d.y*cell*0.1);
+    ctx.lineTo(s*cell*0.28 + d.x*cell*0.25, -cell*0.55 + d.y*cell*0.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(s*cell*0.28 + d.x*cell*0.25, -cell*0.55 + d.y*cell*0.2, cell*0.06, 0, Math.PI*2);
+    ctx.fillStyle = "#ffc53d"; ctx.fill();
+  }
+
+  // eyes look where we're heading
+  const ox = d.x * cell*0.11, oy = d.y * cell*0.11;
+  const perp = { x:-d.y, y:d.x };
+  for(const s of [-1, 1]){
+    const ex = ox + perp.x * s * cell*0.15;
+    const ey = oy + perp.y * s * cell*0.15;
+    ctx.beginPath(); ctx.arc(ex, ey, cell*0.115, 0, Math.PI*2);
+    ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ex + d.x*cell*0.045, ey + d.y*cell*0.045, cell*0.055, 0, Math.PI*2);
+    ctx.fillStyle = "#22392a"; ctx.fill();
+  }
+  // smile
+  ctx.strokeStyle = "#2f6b1f"; ctx.lineWidth = Math.max(1.5, cell*0.045);
+  ctx.beginPath();
+  ctx.arc(ox, oy + cell*0.05, cell*0.16, 0.15*Math.PI, 0.85*Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawParticles(){
+  for(const p of game.particles){
+    const a = 1 - p.age / p.life;
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function draw(t, now){
+  ctx.clearRect(0, 0, boardPx, boardPx);
+  drawBackground();
+  drawTiles(now);
+  drawWorm(t, now);
+  drawParticles();
+}
+
+/* =======================================================================
+   10. Main loop
+   ======================================================================= */
+function frame(now){
+  const dt = Math.min(0.05, (now - (game.last || now)) / 1000);
+  game.last = now;
+
+  if(game.state === "playing"){
+    game.accum += dt * 1000;
+    game.idleMs += dt * 1000;
+    while(game.accum >= game.stepMs){
+      game.accum -= game.stepMs;
+      step();
+      if(game.state !== "playing"){ game.accum = 0; break; }
+    }
+  }
+  if(game.flash > 0) game.flash = Math.max(0, game.flash - dt * 4);
+  updateParticles(dt);
+
+  const t = game.state === "playing" ? Math.min(1, game.accum / game.stepMs) : 1;
+  draw(t, now);
+  requestAnimationFrame(frame);
+}
+
+/* =======================================================================
+   11. UI rendering
+   ======================================================================= */
+const el = {
+  slots: document.getElementById("slots"),
+  wbEmoji: document.getElementById("wbEmoji"),
+  wbLabel: document.getElementById("wbLabel"),
+  list: document.getElementById("wordlist"),
+  listCount: document.getElementById("listCount"),
+  chip: document.getElementById("progressChip")
+};
+
+function renderWordbar(popLast){
+  if(!game.word){ el.slots.innerHTML = ""; return; }
+  el.wbEmoji.textContent = game.word.emoji;
+  el.wbLabel.textContent = MODE_LABEL[game.mode];
+  const word = game.word.w;
+
+  if(game.mode === "find"){
+    el.slots.innerHTML = "";
+    const q = document.createElement("div");
+    q.className = "slot next";
+    q.style.width = "auto";
+    q.style.padding = "0 16px";
+    q.style.fontSize = "20px";
+    q.style.color = "var(--ink-soft)";
+    q.textContent = "Tap 🔊 to hear it";
+    el.slots.appendChild(q);
+    return;
+  }
+
+  el.slots.innerHTML = "";
+  for(let i = 0; i < word.length; i++){
+    const s = document.createElement("div");
+    s.className = "slot";
+    if(i < game.idx){
+      s.classList.add("done");
+      s.textContent = displayText(word[i]);
+      if(popLast && i === game.idx - 1) s.classList.add("pop");
+    } else if(i === game.idx){
+      s.classList.add("next");
+      if(game.mode === "spell"){ s.classList.add("ghost"); s.textContent = displayText(word[i]); }
+      else s.textContent = "";
+    } else {
+      if(game.mode === "spell"){ s.classList.add("ghost"); s.textContent = displayText(word[i]); }
+      else { s.classList.add("blank"); s.textContent = "?"; }
+    }
+    el.slots.appendChild(s);
+  }
+}
+
+function renderList(){
+  el.list.innerHTML = "";
+  let done = 0;
+  for(const entry of WORDS){
+    const isDone = save.stamps[entry.w][game.mode];
+    if(isDone) done++;
+    const li = document.createElement("li");
+    if(isDone) li.classList.add("done");
+    if(game.word && game.word.w === entry.w && game.state === "playing") li.classList.add("current");
+    const tick = document.createElement("span");
+    tick.className = "tick";
+    tick.textContent = isDone ? "✓" : "";
+    const label = document.createElement("span");
+    label.textContent = displayText(entry.w);
+    li.appendChild(tick); li.appendChild(label);
+    el.list.appendChild(li);
+  }
+  el.listCount.textContent = `${done}/${WORDS.length}`;
+}
+
+function renderProgress(){
+  let stamps = 0;
+  for(const {w} of WORDS){
+    for(const m of MODES) if(save.stamps[w][m]) stamps++;
+  }
+  const modeDone = WORDS.filter(e => save.stamps[e.w][game.mode]).length;
+  el.chip.textContent = `${modeDone} / ${WORDS.length}  ·  ⭐${stamps}`;
+}
+
+function setState(s){
+  game.state = s;
+  document.getElementById("ovStart").classList.toggle("show", s === "menu");
+  document.getElementById("ovWord").classList.toggle("show",  s === "wordDone");
+  document.getElementById("ovDone").classList.toggle("show",  s === "allDone");
+  document.getElementById("ovPause").classList.toggle("show", s === "paused");
+  if(s === "playing") game.idleMs = 0;
+  renderList();
+}
+
+/* =======================================================================
+   12. Input
+   ======================================================================= */
+const KEYMAP = {
+  ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"right",
+  w:"up", s:"down", a:"left", d:"right", W:"up", S:"down", A:"left", D:"right"
+};
+window.addEventListener("keydown", (e) => {
+  if(KEYMAP[e.key]){ e.preventDefault(); setDir(KEYMAP[e.key]); return; }
+  if(e.key === " " || e.key === "Enter"){
+    e.preventDefault();
+    if(game.state === "menu") startGame();
+    else if(game.state === "wordDone") nextWord();
+    else if(game.state === "paused") setState("playing");
+    else if(game.state === "playing") setState("paused");
+  }
+  if(e.key === "Escape" && game.state === "playing") setState("paused");
+});
+
+document.querySelectorAll(".dbtn[data-dir]").forEach(btn => {
+  const go = (e) => { e.preventDefault(); setDir(btn.dataset.dir); };
+  btn.addEventListener("pointerdown", go);
+});
+
+// swipe on the board
+let touchStart = null;
+canvas.addEventListener("pointerdown", (e) => { touchStart = { x:e.clientX, y:e.clientY }; });
+canvas.addEventListener("pointerup", (e) => {
+  if(!touchStart) return;
+  const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+  touchStart = null;
+  if(Math.hypot(dx, dy) < 22) return;
+  if(Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? "right" : "left");
+  else setDir(dy > 0 ? "down" : "up");
+});
+canvas.addEventListener("pointercancel", () => { touchStart = null; });
+
+/* =======================================================================
+   13. Buttons + settings
+   ======================================================================= */
+function startGame(){
+  unlockAudio();
+  game.stepMs = SPEED_MS[save.settings.speed] || SPEED_MS.slow;
+  buildQueue();
+  renderProgress();
+  nextWord();
+}
+
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("owNext").addEventListener("click", () => { clearTimeout(game._advance); nextWord(); });
+document.getElementById("odAgain").addEventListener("click", () => { startGame(); });
+document.getElementById("odMenu").addEventListener("click", () => setState("menu"));
+document.getElementById("opResume").addEventListener("click", () => setState("playing"));
+document.getElementById("opMenu").addEventListener("click", () => setState("menu"));
+document.getElementById("speakBtn").addEventListener("click", () => {
+  unlockAudio();
+  if(game.word) speak(game.word.w, 0.75);
+});
+
+document.querySelectorAll("#modePicker .mode-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    game.mode = btn.dataset.mode;
+    document.querySelectorAll("#modePicker .mode-btn")
+      .forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    renderList(); renderProgress();
+  });
+});
+
+const sheet = document.getElementById("sheet");
+document.getElementById("settingsBtn").addEventListener("click", () => {
+  if(game.state === "playing") setState("paused");
+  sheet.classList.add("show");
+});
+document.getElementById("closeSheet").addEventListener("click", () => sheet.classList.remove("show"));
+sheet.addEventListener("click", (e) => { if(e.target === sheet) sheet.classList.remove("show"); });
+
+function paintSettings(){
+  document.querySelectorAll(".seg").forEach(seg => {
+    const key = seg.dataset.setting;
+    seg.querySelectorAll("button").forEach(b => {
+      b.setAttribute("aria-pressed", String(String(save.settings[key]) === b.dataset.val));
+    });
+  });
+}
+document.querySelectorAll(".seg").forEach(seg => {
+  const key = seg.dataset.setting;
+  seg.querySelectorAll("button").forEach(b => {
+    b.addEventListener("click", () => {
+      save.settings[key] = b.dataset.val;
+      persist(); paintSettings();
+      if(key === "speed") game.stepMs = SPEED_MS[save.settings.speed] || SPEED_MS.slow;
+      if(key === "letterCase"){ renderWordbar(); renderList(); }
+      if(key === "distractors" && game.state === "playing") spawnRound();
+    });
+  });
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if(!confirm("Clear all of Luca's stamps and start the trail over?")) return;
+  for(const {w} of WORDS) save.stamps[w] = { spell:false, listen:false, find:false };
+  persist();
+  renderList(); renderProgress();
+  setState("menu");
+  sheet.classList.remove("show");
+});
+
+/* =======================================================================
+   14. Boot
+   ======================================================================= */
+window.addEventListener("resize", resizeCanvas);
+window.addEventListener("load", resizeCanvas);
+window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 250));
+if(window.ResizeObserver){
+  new ResizeObserver(() => resizeCanvas()).observe(document.querySelector(".board-col"));
+}
+
+// debug handle — handy for poking at the game from the console
+window.__trailWorm = { game, save, WORDS, step, setDir, spawnRound, loadWord, startGame, buildQueue, setState };
+
+resizeCanvas();
+paintSettings();
+startBody();
+renderList();
+renderProgress();
+renderWordbar();
+setState("menu");
+requestAnimationFrame((t) => { game.last = t; frame(t); });
+
+})();
+</script>
+</body>
+</html>
