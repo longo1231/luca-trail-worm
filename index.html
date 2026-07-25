@@ -1242,7 +1242,12 @@ const el = {
 };
 
 function renderWordbar(popLast){
-  if(!game.word){ el.slots.innerHTML = ""; return; }
+  if(!game.word){
+    el.slots.innerHTML = "";
+    el.wbEmoji.textContent = "🐛";
+    el.wbLabel.textContent = "Pick a game to start";
+    return;
+  }
   el.wbEmoji.textContent = game.word.emoji;
   el.wbLabel.textContent = MODE_LABEL[game.mode];
   const word = game.word.w;
@@ -1316,7 +1321,9 @@ function setState(s){
   document.getElementById("ovDone").classList.toggle("show",  s === "allDone");
   document.getElementById("ovPause").classList.toggle("show", s === "paused");
   if(s === "playing") game.idleMs = 0;
+  if(s === "menu"){ game.word = null; renderWordbar(); }
   renderList();
+  renderProgress();   // keep the chip and the checklist from drifting apart
 }
 
 /* =======================================================================
